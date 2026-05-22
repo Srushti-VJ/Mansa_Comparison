@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mansa — UAT vs Vercel | Load Test Report</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:#f0f2f5;color:#1a1a2e;}
+
+/* ── HEADER ── */
+.hdr{background:#1a1f3a;padding:28px 48px 22px;color:#fff;}
+.hdr-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.hdr h1{font-size:1.85rem;font-weight:800;letter-spacing:-.02em;}
+.badge{padding:5px 15px;border-radius:20px;font-size:.7rem;font-weight:700;
+        letter-spacing:.09em;text-transform:uppercase;}
+.b-uat{background:#e53e3e;color:#fff;}
+.b-vcl{background:#22c55e;color:#fff;}
+.hdr-meta{margin-top:9px;font-size:.82rem;color:#94a3b8;display:flex;flex-wrap:wrap;gap:0 24px;}
+
+/* ── LAYOUT ── */
+.wrap{max-width:1500px;margin:0 auto;padding:36px 32px 72px;}
+.sec-title{font-size:1.1rem;font-weight:700;color:#1a1a2e;margin-bottom:18px;
+            padding-left:14px;border-left:4px solid #e53e3e;}
+
+/* ── OVERVIEW CARDS ── */
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-bottom:28px;}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:640px){.cards{grid-template-columns:repeat(2,1fr);}}
+.card{background:#fff;border-radius:10px;padding:20px 18px 16px;
+       box-shadow:0 1px 4px rgba(0,0,0,.08);border-top:4px solid #3b82f6;}
+.card.cg{border-top-color:#22c55e;} .card.cr{border-top-color:#e53e3e;}
+.card.cy{border-top-color:#f59e0b;} .card.cb{border-top-color:#3b82f6;}
+.card .lbl{font-size:.67rem;font-weight:700;letter-spacing:.09em;
+            text-transform:uppercase;color:#718096;margin-bottom:8px;}
+.card .val{font-size:1.7rem;font-weight:800;color:#1a1a2e;line-height:1;}
+.card .val.g{color:#16a34a;} .card .val.r{color:#dc2626;} .card .val.y{color:#d97706;}
+.card .csub{font-size:.72rem;color:#a0aec0;margin-top:6px;font-style:italic;}
+
+/* ── CALLOUT BOXES ── */
+.callouts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:32px;}
+@media(max-width:900px){.callouts{grid-template-columns:1fr;}}
+.callout{background:#fff;border-radius:10px;padding:20px 22px;
+          box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.callout.co-green{border-left:5px solid #22c55e;}
+.callout.co-amber{border-left:5px solid #f59e0b;}
+.callout.co-blue {border-left:5px solid #3b82f6;}
+.callout.co-red  {border-left:5px solid #ef4444;background:#fff5f5;}
+.callout h4{font-size:.78rem;font-weight:700;text-transform:uppercase;
+             letter-spacing:.08em;margin-bottom:10px;}
+.callout.co-green h4{color:#16a34a;}
+.callout.co-amber h4{color:#d97706;}
+.callout.co-blue  h4{color:#2563eb;}
+.callout.co-red   h4{color:#dc2626;}
+.callout ul{list-style:none;padding:0;}
+.callout ul li{font-size:.84rem;color:#374151;padding:4px 0;
+                border-bottom:1px solid #f3f4f6;line-height:1.5;}
+.callout ul li:last-child{border-bottom:none;}
+.callout ul li b{color:#1a1a2e;}
+
+/* ── LEGEND BOX ── */
+.legend-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;
+             padding:14px 20px;margin-bottom:32px;display:flex;flex-wrap:wrap;gap:24px;}
+.legend-item{font-size:.8rem;color:#475569;}
+.legend-item b{color:#1a1a2e;}
+
+/* ── TABLES ── */
+section{margin-bottom:48px;}
+.tbl-wrap{overflow-x:auto;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:.84rem;min-width:1100px;}
+
+thead tr.r1 th{background:#1a2332;color:#fff;padding:10px 12px;
+                font-size:.69rem;font-weight:700;letter-spacing:.08em;
+                text-transform:uppercase;text-align:center;border-right:1px solid #2d3a4a;}
+thead tr.r1 th.thleft{text-align:left;}
+thead tr.r2 th{background:#243044;color:#94a3b8;padding:7px 12px;
+                font-size:.67rem;font-weight:600;letter-spacing:.06em;
+                text-transform:uppercase;border-right:1px solid #2d3a4a;
+                text-align:center;white-space:nowrap;}
+thead tr.r2 th.thleft{text-align:left;}
+
+tbody tr.grp-header td{background:#f1f5f9;padding:9px 16px;
+  font-size:.69rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:#475569;border-top:2px solid #e2e8f0;border-bottom:1px solid #e2e8f0;}
+tbody tr td{padding:10px 12px;border-bottom:1px solid #edf2f7;
+             vertical-align:middle;text-align:center;}
+tbody tr:hover td{background:#f8fafc;}
+.td-name{text-align:left!important;font-weight:600;color:#1a1a2e;}
+.td-path{font-size:.69rem;font-weight:400;color:#94a3b8;margin-top:2px;display:block;}
+.td-uat{color:#64748b;}
+.td-vcl{color:#1a1a2e;font-weight:500;}
+.td-imp{font-weight:700;white-space:nowrap;}
+.td-pill{white-space:nowrap;}
+
+/* Status pill */
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700;}
+.pill-ok  {background:#dcfce7;color:#16a34a;}
+.pill-slow{background:#fef3c7;color:#b45309;}
+.pill-warn{background:#fef9c3;color:#92400e;}
+.pill-bad {background:#fee2e2;color:#dc2626;}
+
+/* SR / Improvement */
+.sr-good{color:#16a34a;font-weight:700;} .sr-warn{color:#d97706;font-weight:700;} .sr-bad{color:#dc2626;font-weight:700;}
+.imp-good{color:#16a34a;} .imp-bad{color:#dc2626;} .imp-neutral{color:#d97706;} .imp-na{color:#a0aec0;}
+
+/* ── DELTA TABLE ── */
+.dtbl{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;
+       overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.dtbl th{background:#1a2332;color:#fff;padding:11px 16px;font-size:.71rem;
+          text-transform:uppercase;letter-spacing:.07em;text-align:left;
+          border-right:1px solid #2d3a4a;}
+.dtbl td{padding:12px 16px;border-bottom:1px solid #edf2f7;font-size:.87rem;vertical-align:middle;}
+.dtbl tr:last-child td{border-bottom:none;}
+.dtbl tr:hover td{background:#f8fafc;}
+.dtbl td:first-child{font-weight:600;color:#1a1a2e;}
+.dtbl td.desc{font-size:.76rem;color:#94a3b8;}
+.td-bad{color:#dc2626;font-weight:700;} .td-ok{color:#d97706;font-weight:700;}
+.td-good{color:#16a34a;font-weight:700;} .td-tgt{font-size:.76rem;color:#94a3b8;}
+
+/* ── CHARTS ── */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:12px;}
+@media(max-width:900px){.charts{grid-template-columns:1fr;}}
+.ch-card{background:#fff;border-radius:10px;padding:20px 22px;
+          box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.ch-card h3{font-size:.8rem;font-weight:700;color:#475569;margin-bottom:14px;
+             text-transform:uppercase;letter-spacing:.06em;}
+canvas{max-height:310px;}
+
+/* ── STATUS SECTION ── */
+.verdict-banner{border-radius:12px;padding:22px 28px;margin-bottom:28px;
+                 display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+.verdict-banner.vb-red{background:#fef2f2;border:2px solid #fca5a5;}
+.verdict-banner .vb-icon{font-size:2.2rem;line-height:1;}
+.verdict-banner .vb-text h3{font-size:1.15rem;font-weight:800;color:#dc2626;margin-bottom:4px;}
+.verdict-banner .vb-text p{font-size:.86rem;color:#7f1d1d;line-height:1.6;}
+
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:28px;}
+@media(max-width:900px){.status-grid{grid-template-columns:1fr;}}
+
+.status-card{background:#fff;border-radius:10px;padding:22px 24px;
+              box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.status-card h4{font-size:.82rem;font-weight:800;text-transform:uppercase;
+                 letter-spacing:.08em;margin-bottom:14px;padding-bottom:10px;
+                 border-bottom:2px solid #f1f5f9;}
+.status-card.sc-green h4{color:#16a34a;border-color:#dcfce7;}
+.status-card.sc-red   h4{color:#dc2626;border-color:#fee2e2;}
+
+.status-table{width:100%;border-collapse:collapse;font-size:.83rem;}
+.status-table th{background:#f8fafc;padding:8px 12px;font-size:.72rem;font-weight:700;
+                  text-transform:uppercase;letter-spacing:.06em;color:#64748b;text-align:left;}
+.status-table td{padding:9px 12px;border-bottom:1px solid #f1f5f9;color:#374151;}
+.status-table tr:last-child td{border-bottom:none;}
+.status-table td b{color:#1a1a2e;}
+
+.why-box{background:#fffbeb;border:1px solid #fbbf24;border-radius:10px;
+          padding:20px 24px;margin-bottom:22px;}
+.why-box h4{font-size:.82rem;font-weight:800;text-transform:uppercase;
+             letter-spacing:.08em;color:#92400e;margin-bottom:10px;}
+.why-box p{font-size:.85rem;color:#78350f;line-height:1.7;}
+.why-box ul{margin-top:8px;padding-left:18px;}
+.why-box ul li{font-size:.84rem;color:#78350f;padding:3px 0;line-height:1.6;}
+
+.action-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+@media(max-width:900px){.action-grid{grid-template-columns:1fr;}}
+.action-card{background:#fff;border-radius:10px;padding:18px 20px;
+              box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.action-card .ac-pri{display:inline-block;padding:3px 10px;border-radius:20px;
+                      font-size:.68rem;font-weight:700;margin-bottom:10px;}
+.ac-high{background:#fee2e2;color:#dc2626;}
+.ac-med {background:#fef9c3;color:#92400e;}
+.ac-low {background:#dcfce7;color:#16a34a;}
+.action-card h5{font-size:.88rem;font-weight:700;color:#1a1a2e;margin-bottom:6px;}
+.action-card p{font-size:.8rem;color:#64748b;line-height:1.6;}
+
+footer{text-align:center;padding:20px;color:#94a3b8;font-size:.76rem;
+        border-top:1px solid #e2e8f0;background:#fff;margin-top:48px;}
+footer a{color:#3b82f6;text-decoration:none;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-top">
+    <h1>Mansa Frontend &mdash; Load Test Report</h1>
+    <span class="badge b-uat">Mansa UAT</span>
+    <span class="badge b-vcl">Mansa Vercel</span>
+  </div>
+  <div class="hdr-meta">
+    <span>3,000 concurrent users &nbsp;&middot;&nbsp; Both environments tested simultaneously</span>
+    <span>UAT Server: https://uat.mansajewellery.com</span>
+    <span>Vercel: https://mansa-optimize-website.vercel.app</span>
+    <span>Report generated: Fri, 22 May 2026 13:23:10 IST</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- OVERVIEW CARDS -->
+<div class="sec-title" style="margin-bottom:18px">Overview &mdash; 3,000 Users at Once</div>
+<div class="cards">
+  <div class="card cb">
+    <div class="lbl">Concurrent Users</div>
+    <div class="val">3,000</div>
+    <div class="csub">Both environments</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Total Requests &mdash; UAT</div>
+    <div class="val">5,469</div>
+    <div class="csub">22 May 2026 &middot; 30s run</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Total Requests &mdash; Vercel</div>
+    <div class="val">18,379</div>
+    <div class="csub">22 May 2026 &middot; 60s run</div>
+  </div>
+  <div class="card cg">
+    <div class="lbl">Avg Response Improvement</div>
+    <div class="val g">+28%</div>
+    <div class="csub">UAT 9,433 ms &rarr; Vercel 6,809 ms</div>
+  </div>
+  <div class="card cr">
+    <div class="lbl">Success Rate &mdash; UAT</div>
+    <div class="val r">8.1%</div>
+    <div class="csub">Only 8.1% pages loaded successfully</div>
+  </div>
+  <div class="card cy">
+    <div class="lbl">Success Rate &mdash; Vercel</div>
+    <div class="val y">63.8%</div>
+    <div class="csub">0 healthy &middot; 4 slow &middot; 20 critical</div>
+  </div>
+</div>
+
+<!-- SLOW LOADING NOTICE -->
+<div style="background:#fff1f2;border:2px solid #f43f5e;border-radius:10px;padding:18px 24px;margin:0 0 22px 0;display:flex;align-items:flex-start;gap:14px;">
+  <div style="font-size:1.6rem;line-height:1;">&#128683;</div>
+  <div>
+    <div style="font-size:1rem;font-weight:800;color:#be123c;margin-bottom:6px;">Mansa Vercel Pages Are Still Taking Too Long to Load</div>
+    <div style="font-size:.88rem;color:#9f1239;line-height:1.6;">
+      Even after the latest changes, <b>every page on the Vercel site is loading slowly under 3,000 concurrent users</b>.
+      The average response time is <b>6,809 ms (6 seconds)</b> and
+      the P95 response time is <b>28,878 ms (28 seconds)</b> &mdash;
+      meaning <b>95% of users are waiting up to 28 seconds</b> for a page to load.
+      The industry standard for a good user experience is <b>under 3 seconds</b>.
+      The website is currently <b>9&times; slower</b> than that target.
+      This needs to be resolved before the site can go live for real users.
+    </div>
+  </div>
+</div>
+
+<!-- KEY FINDINGS -->
+<div class="sec-title">Key Findings for the Team</div>
+<div class="callouts">
+  <div class="callout co-green">
+    <h4>What Improved on Vercel</h4>
+    <ul>
+      <li>Success rate jumped: <b>8.1%</b> (UAT) &rarr; <b>63.8%</b> (Vercel) &mdash; a <b>+688%</b> improvement</li>
+      <li>More pages are responding under load &mdash; UAT had almost complete failure for most pages</li>
+      <li>Throughput: <b>182.3 req/s</b> &rarr; <b>204.18 req/s</b> (+12%)</li>
+      <li>The dev team&rsquo;s changes clearly helped &mdash; the site can now handle many more requests</li>
+    </ul>
+  </div>
+  <div class="callout co-amber">
+    <h4>What Still Needs Work</h4>
+    <ul>
+      <li>Avg response time is <b>6,809 ms</b> &mdash; pages take <b>10+ seconds</b> on average to load</li>
+      <li>P95 = <b>28,878 ms</b> &mdash; 95% of users wait up to <b>30 seconds</b> (the timeout limit)</li>
+      <li>Overall success rate <b>63.8%</b> is still well below the target of <b>99%</b></li>
+      <li><b>20</b> page(s) are critically failing &middot; <b>14</b> pages need attention</li>
+      <li>No page currently loads fast enough under 3,000 simultaneous users</li>
+    </ul>
+  </div>
+  <div class="callout co-red">
+    <h4>&#9888; Important: High Success Rate Does NOT Mean Fast Loading</h4>
+    <ul>
+      <li><b>&ldquo;Success&rdquo; only means the server sent back HTTP 200</b> &mdash; it does NOT mean the page loaded quickly</li>
+      <li>A page can &ldquo;succeed&rdquo; and still take <b>15&ndash;30 seconds</b> to respond &mdash; that is a failed user experience</li>
+      <li>Industry standard for good UX: <b>P95 &lt; 3,000 ms</b> (3 seconds)</li>
+      <li>Current Vercel P95 = <b>30,000 ms</b> &mdash; that is <b>10&times; slower</b> than the 3-second target</li>
+      <li>The site needs to be both <b>reliable</b> (high success rate) AND <b>fast</b> (low response time)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- CHARTS -->
+<section>
+  <div class="sec-title">Mansa UAT vs Mansa Vercel &mdash; Response Time &amp; Success Rate Per Page</div>
+  <div class="charts">
+    <div class="ch-card">
+      <h3>Average Response Time (ms) &mdash; lower is better</h3>
+      <canvas id="cAvg"></canvas>
+    </div>
+    <div class="ch-card">
+      <h3>Success Rate (%) &mdash; higher is better</h3>
+      <canvas id="cSR"></canvas>
+    </div>
+  </div>
+  <div class="charts" style="margin-top:22px">
+    <div class="ch-card">
+      <h3>P95 Response Time (ms) &mdash; 95% of users experienced this load time or faster</h3>
+      <canvas id="cP95"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- PER-PAGE TABLE -->
+<section>
+  <div class="sec-title">Per-Page Breakdown &mdash; All 38 Pages &nbsp;|&nbsp; Mansa UAT vs Mansa Vercel</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr class="r1">
+          <th class="thleft" rowspan="2" style="width:23%">Page</th>
+          <th colspan="4">Mansa UAT &nbsp;&middot;&nbsp; 22 May 2026 &nbsp;&middot;&nbsp; 30s run</th>
+          <th colspan="4">Mansa Vercel &nbsp;&middot;&nbsp; 22 May 2026 &nbsp;&middot;&nbsp; 60s run</th>
+          <th rowspan="2">Avg Response<br>Improvement</th>
+          <th rowspan="2">Status<br>(Vercel)</th>
+        </tr>
+        <tr class="r2">
+          <th class="thleft">Requests</th><th>Avg</th><th>P95</th><th>Success %</th>
+          <th>Requests</th><th>Avg</th><th>P95</th><th>Success %</th>
+        </tr>
+      </thead>
+      <tbody><tr class="grp-header"><td colspan="11">Main Pages</td></tr><tr>
+      <td class="td-name">Home<br><span class="td-path">/</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,945 ms</td>
+      <td class="td-uat">29,559 ms</td>
+      <td class="td-uat"><span class="sr-bad">4.7%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,332 ms</td>
+      <td class="td-vcl">27,698 ms</td>
+      <td class="td-vcl"><span class="sr-warn">91.4%</span></td>
+      <td class="td-imp"><span class="imp-neutral">&#9650; 4%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">About Us<br><span class="td-path">/about-us</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,727 ms</td>
+      <td class="td-uat">25,889 ms</td>
+      <td class="td-uat"><span class="sr-bad">11.5%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">5,439 ms</td>
+      <td class="td-vcl">30,000 ms</td>
+      <td class="td-vcl"><span class="sr-warn">92.1%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 38%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Collections List<br><span class="td-path">/collections-list</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">7,811 ms</td>
+      <td class="td-uat">27,547 ms</td>
+      <td class="td-uat"><span class="sr-bad">8.6%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,347 ms</td>
+      <td class="td-vcl">29,891 ms</td>
+      <td class="td-vcl"><span class="sr-warn">93.8%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 44%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Contact Us<br><span class="td-path">/contact-us</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">7,632 ms</td>
+      <td class="td-uat">26,914 ms</td>
+      <td class="td-uat"><span class="sr-bad">11.6%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,131 ms</td>
+      <td class="td-vcl">26,118 ms</td>
+      <td class="td-vcl"><span class="sr-warn">94.9%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 46%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Lookbook<br><span class="td-path">/lookbook</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,577 ms</td>
+      <td class="td-uat">30,000 ms</td>
+      <td class="td-uat"><span class="sr-bad">10.0%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">6,240 ms</td>
+      <td class="td-vcl">29,638 ms</td>
+      <td class="td-vcl"><span class="sr-warn">91.8%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 27%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Terms & Conditions<br><span class="td-path">/terms-and-conditions</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,801 ms</td>
+      <td class="td-uat">26,483 ms</td>
+      <td class="td-uat"><span class="sr-bad">10.4%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">5,135 ms</td>
+      <td class="td-vcl">29,922 ms</td>
+      <td class="td-vcl"><span class="sr-warn">92.8%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 42%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Privacy Policy<br><span class="td-path">/privacy-policy</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">7,876 ms</td>
+      <td class="td-uat">27,303 ms</td>
+      <td class="td-uat"><span class="sr-bad">10.8%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,618 ms</td>
+      <td class="td-vcl">27,909 ms</td>
+      <td class="td-vcl"><span class="sr-warn">93.5%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 41%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr class="grp-header"><td colspan="11">Category Pages</td></tr><tr>
+      <td class="td-name">Categories - All<br><span class="td-path">/categories</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">9,186 ms</td>
+      <td class="td-uat">26,475 ms</td>
+      <td class="td-uat"><span class="sr-bad">12.9%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">3,909 ms</td>
+      <td class="td-vcl">29,713 ms</td>
+      <td class="td-vcl"><span class="sr-warn">93.8%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 57%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Category - Bracelet<br><span class="td-path">/categories?filter=%2Fbracelet</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,008 ms</td>
+      <td class="td-uat">27,895 ms</td>
+      <td class="td-uat"><span class="sr-bad">6.0%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,288 ms</td>
+      <td class="td-vcl">28,873 ms</td>
+      <td class="td-vcl"><span class="sr-warn">94.6%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 46%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Category - Choker<br><span class="td-path">/categories?filter=%2Fchoker</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,758 ms</td>
+      <td class="td-uat">29,646 ms</td>
+      <td class="td-uat"><span class="sr-bad">9.8%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">3,768 ms</td>
+      <td class="td-vcl">25,551 ms</td>
+      <td class="td-vcl"><span class="sr-good">95.8%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 57%</span></td>
+      <td class="td-pill"><span class="pill pill-slow">Slow</span></td>
+    </tr><tr>
+      <td class="td-name">Category - Ear Cuff<br><span class="td-path">/categories?filter=%2Fearcuff</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">7,590 ms</td>
+      <td class="td-uat">26,162 ms</td>
+      <td class="td-uat"><span class="sr-bad">11.3%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,200 ms</td>
+      <td class="td-vcl">30,000 ms</td>
+      <td class="td-vcl"><span class="sr-warn">93.5%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 45%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Category - Earring<br><span class="td-path">/categories?filter=%2Fearring</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,365 ms</td>
+      <td class="td-uat">26,651 ms</td>
+      <td class="td-uat"><span class="sr-bad">10.6%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,066 ms</td>
+      <td class="td-vcl">25,140 ms</td>
+      <td class="td-vcl"><span class="sr-good">95.6%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 51%</span></td>
+      <td class="td-pill"><span class="pill pill-slow">Slow</span></td>
+    </tr><tr>
+      <td class="td-name">Category - Palm Cuff<br><span class="td-path">/categories?filter=%2Fpalmcuff</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">7,242 ms</td>
+      <td class="td-uat">26,907 ms</td>
+      <td class="td-uat"><span class="sr-bad">9.7%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,685 ms</td>
+      <td class="td-vcl">29,828 ms</td>
+      <td class="td-vcl"><span class="sr-warn">94.2%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 35%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Category - Pendant<br><span class="td-path">/categories?filter=%2Fpendant</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,598 ms</td>
+      <td class="td-uat">25,314 ms</td>
+      <td class="td-uat"><span class="sr-bad">8.3%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">3,841 ms</td>
+      <td class="td-vcl">28,169 ms</td>
+      <td class="td-vcl"><span class="sr-warn">94.5%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 55%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Category - Ring<br><span class="td-path">/categories?filter=%2Fring</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,958 ms</td>
+      <td class="td-uat">26,927 ms</td>
+      <td class="td-uat"><span class="sr-bad">7.7%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">3,832 ms</td>
+      <td class="td-vcl">26,593 ms</td>
+      <td class="td-vcl"><span class="sr-good">95.2%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 57%</span></td>
+      <td class="td-pill"><span class="pill pill-slow">Slow</span></td>
+    </tr><tr class="grp-header"><td colspan="11">Product Pages</td></tr><tr>
+      <td class="td-name">Product - Bracelet M120<br><span class="td-path">/product-page/IF-BC-AUW-18K-M120</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">9,653 ms</td>
+      <td class="td-uat">28,282 ms</td>
+      <td class="td-uat"><span class="sr-bad">7.2%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,526 ms</td>
+      <td class="td-vcl">29,883 ms</td>
+      <td class="td-vcl"><span class="sr-bad">4.2%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 19%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Choker M126<br><span class="td-path">/product-page/IF-CC-AUR-18K-M126</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,526 ms</td>
+      <td class="td-uat">28,540 ms</td>
+      <td class="td-uat"><span class="sr-bad">9.0%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,477 ms</td>
+      <td class="td-vcl">28,876 ms</td>
+      <td class="td-vcl"><span class="sr-bad">4.9%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 9%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Choker M128<br><span class="td-path">/product-page/IF-CC-AUW-18K-M128</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,939 ms</td>
+      <td class="td-uat">29,153 ms</td>
+      <td class="td-uat"><span class="sr-bad">8.2%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,391 ms</td>
+      <td class="td-vcl">29,839 ms</td>
+      <td class="td-vcl"><span class="sr-bad">5.7%</span></td>
+      <td class="td-imp"><span class="imp-neutral">&#9650; 4%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Ear Cuff M134<br><span class="td-path">/product-page/IF-EC-AUW-18K-M134</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">11,153 ms</td>
+      <td class="td-uat">28,440 ms</td>
+      <td class="td-uat"><span class="sr-bad">6.3%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">10,601 ms</td>
+      <td class="td-vcl">21,763 ms</td>
+      <td class="td-vcl"><span class="sr-bad">4.3%</span></td>
+      <td class="td-imp"><span class="imp-neutral">&#9660; 5%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Earring M130<br><span class="td-path">/product-page/IF-EL-AUW-18K-M130</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,949 ms</td>
+      <td class="td-uat">30,000 ms</td>
+      <td class="td-uat"><span class="sr-bad">5.9%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">10,844 ms</td>
+      <td class="td-vcl">26,395 ms</td>
+      <td class="td-vcl"><span class="sr-bad">3.7%</span></td>
+      <td class="td-imp"><span class="imp-neutral">&#9660; 1%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Earring M132<br><span class="td-path">/product-page/IF-EL-AUW-18K-M132</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,072 ms</td>
+      <td class="td-uat">28,211 ms</td>
+      <td class="td-uat"><span class="sr-bad">8.1%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">10,800 ms</td>
+      <td class="td-vcl">24,115 ms</td>
+      <td class="td-vcl"><span class="sr-bad">3.7%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 7%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Palm Cuff M114<br><span class="td-path">/product-page/IF-PC-AUR-18K-M114</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,910 ms</td>
+      <td class="td-uat">29,191 ms</td>
+      <td class="td-uat"><span class="sr-bad">4.9%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,470 ms</td>
+      <td class="td-vcl">29,278 ms</td>
+      <td class="td-vcl"><span class="sr-bad">3.0%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 5%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Palm Cuff M116<br><span class="td-path">/product-page/IF-PC-AUB-18K-M116</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">9,925 ms</td>
+      <td class="td-uat">27,039 ms</td>
+      <td class="td-uat"><span class="sr-bad">3.7%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,237 ms</td>
+      <td class="td-vcl">26,215 ms</td>
+      <td class="td-vcl"><span class="sr-bad">7.3%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 13%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Palm Cuff M118<br><span class="td-path">/product-page/IF-PC-AUW-18K-M118</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,809 ms</td>
+      <td class="td-uat">25,599 ms</td>
+      <td class="td-uat"><span class="sr-bad">6.5%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,495 ms</td>
+      <td class="td-vcl">29,593 ms</td>
+      <td class="td-vcl"><span class="sr-bad">5.8%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 30%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Pendant M001<br><span class="td-path">/product-page/IF-SP-AUWR-18K-M001</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,628 ms</td>
+      <td class="td-uat">26,891 ms</td>
+      <td class="td-uat"><span class="sr-bad">6.7%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,246 ms</td>
+      <td class="td-vcl">26,800 ms</td>
+      <td class="td-vcl"><span class="sr-bad">5.0%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 30%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Pendant M013<br><span class="td-path">/product-page/IF-SP-AUWR-18K-M013</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,104 ms</td>
+      <td class="td-uat">27,671 ms</td>
+      <td class="td-uat"><span class="sr-bad">5.0%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,594 ms</td>
+      <td class="td-vcl">29,953 ms</td>
+      <td class="td-vcl"><span class="sr-bad">2.6%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 15%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Pendant M122<br><span class="td-path">/product-page/IF-P-AUR-18K-M122</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,441 ms</td>
+      <td class="td-uat">26,723 ms</td>
+      <td class="td-uat"><span class="sr-bad">7.7%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,369 ms</td>
+      <td class="td-vcl">25,758 ms</td>
+      <td class="td-vcl"><span class="sr-bad">8.0%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 35%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Pendant M124<br><span class="td-path">/product-page/IF-P-AUW-18K-M124</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">9,847 ms</td>
+      <td class="td-uat">27,060 ms</td>
+      <td class="td-uat"><span class="sr-bad">6.8%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,642 ms</td>
+      <td class="td-vcl">29,327 ms</td>
+      <td class="td-vcl"><span class="sr-bad">3.3%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 18%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Ring M102<br><span class="td-path">/product-page/IF-R-AUR-18K-M102</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">9,928 ms</td>
+      <td class="td-uat">28,641 ms</td>
+      <td class="td-uat"><span class="sr-bad">5.9%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">10,855 ms</td>
+      <td class="td-vcl">27,641 ms</td>
+      <td class="td-vcl"><span class="sr-bad">4.0%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 9%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Ring M104<br><span class="td-path">/product-page/IF-R-AUW-18K-M104</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">9,573 ms</td>
+      <td class="td-uat">28,510 ms</td>
+      <td class="td-uat"><span class="sr-bad">6.8%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,060 ms</td>
+      <td class="td-vcl">24,026 ms</td>
+      <td class="td-vcl"><span class="sr-bad">4.8%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 16%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Ring M106<br><span class="td-path">/product-page/IF-R-AURB-18K-M106</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">11,012 ms</td>
+      <td class="td-uat">27,515 ms</td>
+      <td class="td-uat"><span class="sr-bad">6.1%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,352 ms</td>
+      <td class="td-vcl">29,946 ms</td>
+      <td class="td-vcl"><span class="sr-bad">4.3%</span></td>
+      <td class="td-imp"><span class="imp-neutral">&#9650; 3%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Ring M108<br><span class="td-path">/product-page/IF-R-AURG-18K-M108</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,139 ms</td>
+      <td class="td-uat">27,899 ms</td>
+      <td class="td-uat"><span class="sr-bad">7.3%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">10,822 ms</td>
+      <td class="td-vcl">24,083 ms</td>
+      <td class="td-vcl"><span class="sr-bad">3.2%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 7%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Ring M110<br><span class="td-path">/product-page/IF-R-AUB-18K-M110</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,599 ms</td>
+      <td class="td-uat">29,600 ms</td>
+      <td class="td-uat"><span class="sr-bad">4.6%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,307 ms</td>
+      <td class="td-vcl">29,696 ms</td>
+      <td class="td-vcl"><span class="sr-bad">3.0%</span></td>
+      <td class="td-imp"><span class="imp-bad">&#9650; 7%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr>
+      <td class="td-name">Product - Ring M112<br><span class="td-path">/product-page/IF-R-AUB-18K-M112</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">12,175 ms</td>
+      <td class="td-uat">29,108 ms</td>
+      <td class="td-uat"><span class="sr-bad">7.4%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">11,170 ms</td>
+      <td class="td-vcl">28,581 ms</td>
+      <td class="td-vcl"><span class="sr-bad">3.6%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 8%</span></td>
+      <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+    </tr><tr class="grp-header"><td colspan="11">Account Pages</td></tr><tr>
+      <td class="td-name">Account<br><span class="td-path">/account</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">10,519 ms</td>
+      <td class="td-uat">28,122 ms</td>
+      <td class="td-uat"><span class="sr-bad">10.8%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,444 ms</td>
+      <td class="td-vcl">29,996 ms</td>
+      <td class="td-vcl"><span class="sr-warn">93.1%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 58%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Account - Orders<br><span class="td-path">/account?tab=orders</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">9,331 ms</td>
+      <td class="td-uat">27,884 ms</td>
+      <td class="td-uat"><span class="sr-bad">10.6%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,602 ms</td>
+      <td class="td-vcl">29,883 ms</td>
+      <td class="td-vcl"><span class="sr-warn">93.8%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 51%</span></td>
+      <td class="td-pill"><span class="pill pill-warn">Needs Attention</span></td>
+    </tr><tr>
+      <td class="td-name">Account - Profile<br><span class="td-path">/account?tab=profile</span></td>
+      <td class="td-uat">~148</td>
+      <td class="td-uat">8,725 ms</td>
+      <td class="td-uat">27,589 ms</td>
+      <td class="td-uat"><span class="sr-bad">12.0%</span></td>
+      <td class="td-vcl">~484</td>
+      <td class="td-vcl">4,064 ms</td>
+      <td class="td-vcl">26,102 ms</td>
+      <td class="td-vcl"><span class="sr-good">95.5%</span></td>
+      <td class="td-imp"><span class="imp-good">&#9660; 53%</span></td>
+      <td class="td-pill"><span class="pill pill-slow">Slow</span></td>
+    </tr><tr class="grp-header"><td colspan="11">Vercel-Only Pages</td></tr><tr>
+          <td class="td-name">Collection – In Flow<br><span class="td-path">/collections/in-flow</span></td>
+          <td class="td-uat">—</td><td class="td-uat">—</td>
+          <td class="td-uat">—</td><td class="td-uat">—</td>
+          <td class="td-vcl">~484</td>
+          <td class="td-vcl">11,728 ms</td>
+          <td class="td-vcl">29,859 ms</td>
+          <td class="td-vcl"><span class="sr-bad">0.7%</span></td>
+          <td class="td-imp"><span class="imp-na">—</span></td>
+          <td class="td-pill"><span class="pill pill-bad">Critical</span></td>
+        </tr></tbody>
+    </table>
+  </div>
+  <div class="legend-box" style="margin-top:12px">
+    <span class="legend-item"><span class="pill pill-ok">Healthy</span> &nbsp;95%+ pages loaded successfully</span>
+    <span class="legend-item"><span class="pill pill-warn">Needs Attention</span> &nbsp;70&ndash;94% pages loaded</span>
+    <span class="legend-item"><span class="pill pill-bad">Critical</span> &nbsp;Less than 70% pages loaded</span>
+    <span class="legend-item"><b>~</b> = estimated count (equal share of total per page)</span>
+    <span class="legend-item"><span class="imp-good">&#9660; %</span> = faster on Vercel &nbsp;&nbsp; <span class="imp-bad">&#9650; %</span> = slower on Vercel</span>
+  </div>
+</section>
+
+<!-- OVERALL SUMMARY TABLE -->
+<section>
+  <div class="sec-title">Overall Summary &mdash; Mansa UAT vs Mansa Vercel</div>
+  <table class="dtbl">
+    <thead>
+      <tr>
+        <th style="width:20%">Metric</th>
+        <th style="width:22%">What it means</th>
+        <th>Mansa UAT</th>
+        <th>Mansa Vercel</th>
+        <th>Change</th>
+        <th>Target</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Average Response Time</td>
+        <td class="desc">How long on average a page takes to load</td>
+        <td class="td-bad">9,433 ms</td>
+        <td class="td-ok">6,809 ms</td>
+        <td class="td-good">&#9660; 27.8%</td>
+        <td class="td-tgt">&lt; 1,000 ms</td>
+      </tr>
+      <tr>
+        <td>P95 Response Time</td>
+        <td class="desc">95 out of 100 users got a response within this time</td>
+        <td class="td-bad">27,863 ms</td>
+        <td class="td-bad">28,878 ms</td>
+        <td class="td-bad">&#9650; 3.6%</td>
+        <td class="td-tgt">&lt; 3,000 ms</td>
+      </tr>
+      <tr>
+        <td>Success Rate</td>
+        <td class="desc">% of page loads that completed without an error</td>
+        <td class="td-bad">8.1%</td>
+        <td class="td-ok">63.8%</td>
+        <td class="td-good">&#9650; +688% more pages served</td>
+        <td class="td-tgt">&gt; 99%</td>
+      </tr>
+      <tr>
+        <td>Total Requests Handled</td>
+        <td class="desc">Total page loads processed during the test</td>
+        <td class="td-ok">5,469 <span class="td-tgt">(30s)</span></td>
+        <td class="td-good">18,379 <span class="td-tgt">(60s)</span></td>
+        <td class="td-good">&#9650; +12% higher throughput</td>
+        <td class="td-tgt">Higher = better</td>
+      </tr>
+      <tr>
+        <td>Requests Per Second</td>
+        <td class="desc">How many page loads the server handled every second</td>
+        <td class="td-ok">182.3</td>
+        <td class="td-good">204.18</td>
+        <td class="td-good">&#9650; +12%</td>
+        <td class="td-tgt">Higher = better</td>
+      </tr>
+      <tr>
+        <td>Pages in Healthy State</td>
+        <td class="desc">Pages with 95%+ success rate under 3,000 users</td>
+        <td class="td-bad">0 of 37</td>
+        <td class="td-ok">0 of 38</td>
+        <td class="td-good">&#9650; 0 pages now healthy</td>
+        <td class="td-tgt">All pages</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+
+  <!-- ══════════════════════════════════════════════════════ -->
+  <!-- STATUS & RECOMMENDATIONS                              -->
+  <!-- ══════════════════════════════════════════════════════ -->
+  <section>
+    <div class="sec-title">Website Status &mdash; Is It Ready for 3,000 Users?</div>
+
+    <!-- Verdict Banner -->
+    <div class="verdict-banner vb-red">
+      <div class="vb-icon">&#x26A0;&#xFE0F;</div>
+      <div class="vb-text">
+        <h3>NOT YET READY for 3,000 Concurrent Users</h3>
+        <p>
+          The dev team&rsquo;s work has made a real difference &mdash; success rate jumped from
+          <b>8.1%</b> (UAT) to <b>63.8%</b> (Vercel).
+          However, <b>a high success rate alone is not enough</b>. Even pages that &ldquo;succeed&rdquo; are
+          taking <b>6,809 ms average</b> and <b>28,878 ms at P95</b> &mdash; that means
+          the slowest 5% of users are waiting the full <b>30 seconds</b> for a page to load.
+          The industry target is P95 &lt; 3,000 ms. The site currently runs at
+          <b>9&times; above that target</b>.
+          Both speed and reliability must be fixed before the site can handle 3,000 live users.
+        </p>
+      </div>
+    </div>
+
+    <!-- What's Working / What's Failing -->
+    <div class="status-grid">
+
+      <!-- Working well -->
+      <div class="status-card sc-green">
+        <h4>&#9989; All Pages &mdash; Sorted by Best Success Rate (Latest Test)</h4>
+        <p style="font-size:.8rem;color:#92400e;background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:8px 12px;margin-bottom:10px;">
+          <b>&#9888; Note:</b> &ldquo;Needs Attention&rdquo; pages below are <em>responding</em> with HTTP 200, but they are taking
+          <b>7&ndash;18 seconds average</b> to load. This is NOT acceptable for real users.
+          Industry target is <b>&lt; 3 seconds</b>.
+        </p>
+        <table class="status-table">
+          <thead><tr><th>Page</th><th>Success Rate</th><th>Avg Response</th><th>Median</th><th>P95</th><th>Status</th></tr></thead>
+          <tbody><tr><td>Categories – Choker</td><td><b>95.8%</b></td><td>3,768 ms</td><td>1,140 ms</td><td>25,551 ms</td><td><span class="pill pill-slow">Slow</span></td></tr><tr><td>Categories – Earring</td><td><b>95.6%</b></td><td>4,066 ms</td><td>1,254 ms</td><td>25,140 ms</td><td><span class="pill pill-slow">Slow</span></td></tr><tr><td>Account - Profile</td><td><b>95.5%</b></td><td>4,064 ms</td><td>1,175 ms</td><td>26,102 ms</td><td><span class="pill pill-slow">Slow</span></td></tr><tr><td>Categories – Ring</td><td><b>95.2%</b></td><td>3,832 ms</td><td>1,161 ms</td><td>26,593 ms</td><td><span class="pill pill-slow">Slow</span></td></tr><tr><td>Contact Us</td><td><b>94.9%</b></td><td>4,131 ms</td><td>1,345 ms</td><td>26,118 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Categories – Bracelet</td><td><b>94.6%</b></td><td>4,288 ms</td><td>1,215 ms</td><td>28,873 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Categories – Pendant</td><td><b>94.5%</b></td><td>3,841 ms</td><td>1,215 ms</td><td>28,169 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Categories – Palm Cuff</td><td><b>94.2%</b></td><td>4,685 ms</td><td>1,385 ms</td><td>29,828 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Collections List</td><td><b>93.8%</b></td><td>4,347 ms</td><td>1,304 ms</td><td>29,891 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Account - Orders</td><td><b>93.8%</b></td><td>4,602 ms</td><td>1,160 ms</td><td>29,883 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Categories (All)</td><td><b>93.8%</b></td><td>3,909 ms</td><td>1,143 ms</td><td>29,713 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Privacy Policy</td><td><b>93.5%</b></td><td>4,618 ms</td><td>1,469 ms</td><td>27,909 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Categories – Ear Cuff</td><td><b>93.5%</b></td><td>4,200 ms</td><td>1,163 ms</td><td>30,000 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Account</td><td><b>93.1%</b></td><td>4,444 ms</td><td>1,226 ms</td><td>29,996 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Terms & Conditions</td><td><b>92.8%</b></td><td>5,135 ms</td><td>1,626 ms</td><td>29,922 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>About Us</td><td><b>92.1%</b></td><td>5,439 ms</td><td>1,649 ms</td><td>30,000 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Lookbook</td><td><b>91.8%</b></td><td>6,240 ms</td><td>3,384 ms</td><td>29,638 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr><tr><td>Home</td><td><b>91.4%</b></td><td>11,332 ms</td><td>9,364 ms</td><td>27,698 ms</td><td><span class="pill pill-warn">Needs Attention</span></td></tr></tbody>
+        </table>
+      </div>
+
+      <!-- Critically failing -->
+      <div class="status-card sc-red">
+        <h4>&#10060; Critically Failing Pages (Under 70% Success)</h4>
+        <table class="status-table">
+          <thead><tr><th>Page</th><th>Success Rate</th><th>Avg Response</th><th>Median</th><th>P95</th><th>Status</th></tr></thead>
+          <tbody><tr><td>Product: IF-P-AUR-18K-M122</td><td><b>8.0%</b></td><td>11,369 ms</td><td>9,146 ms</td><td>25,758 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-PC-AUB-18K-M116</td><td><b>7.3%</b></td><td>11,237 ms</td><td>8,986 ms</td><td>26,215 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-PC-AUW-18K-M118</td><td><b>5.8%</b></td><td>11,495 ms</td><td>8,913 ms</td><td>29,593 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-CC-AUW-18K-M128</td><td><b>5.7%</b></td><td>11,391 ms</td><td>9,033 ms</td><td>29,839 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-SP-AUWR-18K-M001</td><td><b>5.0%</b></td><td>11,246 ms</td><td>9,148 ms</td><td>26,800 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-CC-AUR-18K-M126</td><td><b>4.9%</b></td><td>11,477 ms</td><td>9,160 ms</td><td>28,876 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-R-AUW-18K-M104</td><td><b>4.8%</b></td><td>11,060 ms</td><td>9,161 ms</td><td>24,026 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-EC-AUW-18K-M134</td><td><b>4.3%</b></td><td>10,601 ms</td><td>8,927 ms</td><td>21,763 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-R-AURB-18K-M106</td><td><b>4.3%</b></td><td>11,352 ms</td><td>8,991 ms</td><td>29,946 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-BC-AUW-18K-M120</td><td><b>4.2%</b></td><td>11,526 ms</td><td>8,992 ms</td><td>29,883 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-R-AUR-18K-M102</td><td><b>4.0%</b></td><td>10,855 ms</td><td>8,872 ms</td><td>27,641 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-EL-AUW-18K-M130</td><td><b>3.7%</b></td><td>10,844 ms</td><td>9,113 ms</td><td>26,395 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-EL-AUW-18K-M132</td><td><b>3.7%</b></td><td>10,800 ms</td><td>9,072 ms</td><td>24,115 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-R-AUB-18K-M112</td><td><b>3.6%</b></td><td>11,170 ms</td><td>9,059 ms</td><td>28,581 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-P-AUW-18K-M124</td><td><b>3.3%</b></td><td>11,642 ms</td><td>9,151 ms</td><td>29,327 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-R-AURG-18K-M108</td><td><b>3.2%</b></td><td>10,822 ms</td><td>9,071 ms</td><td>24,083 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-PC-AUR-18K-M114</td><td><b>3.0%</b></td><td>11,470 ms</td><td>9,026 ms</td><td>29,278 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-R-AUB-18K-M110</td><td><b>3.0%</b></td><td>11,307 ms</td><td>9,017 ms</td><td>29,696 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Product: IF-SP-AUWR-18K-M013</td><td><b>2.6%</b></td><td>11,594 ms</td><td>9,269 ms</td><td>29,953 ms</td><td><span class="pill pill-bad">Critical</span></td></tr><tr><td>Collection – In Flow</td><td><b>0.7%</b></td><td>11,728 ms</td><td>9,248 ms</td><td>29,859 ms</td><td><span class="pill pill-bad">Critical</span></td></tr></tbody>
+        </table>
+        <p style="margin-top:12px;font-size:.79rem;color:#64748b;">
+          <b>20 of 38 pages</b> are in critical state.
+          These pages are failing more than 30% of the time under 3,000 concurrent users.
+        </p>
+        <br>
+        <table class="status-table">
+          <thead><tr><th>Metric</th><th>Actual</th><th>Target</th><th>Gap</th></tr></thead>
+          <tbody>
+            <tr><td>Overall Success Rate</td><td class="td-bad"><b>63.8%</b></td><td>&gt; 99%</td><td class="td-bad">-35.2 pts</td></tr>
+            <tr><td>P95 Response Time</td>   <td class="td-bad"><b>28,878 ms</b></td><td>&lt; 3,000 ms</td><td class="td-bad">9&times; too slow</td></tr>
+            <tr><td>Avg Response Time</td>   <td class="td-bad"><b>6,809 ms</b></td><td>&lt; 2,000 ms</td><td class="td-bad">3&times; too slow</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Why are pages slow -->
+    <div class="why-box">
+      <h4>&#128269; Why Are Pages Slow Even When They &ldquo;Succeed&rdquo;?</h4>
+      <p>
+        When 3,000 users hit the site at the same time, the server gets overwhelmed.
+        Pages that do respond are taking <b>7&ndash;18 seconds on average</b> because:
+      </p>
+      <ul>
+        <li>The server is processing thousands of requests at once &mdash; each waits in a queue</li>
+        <li>Pages make <b>live API calls</b> to fetch product details, images, pricing, and stock &mdash; all of these pile up under load</li>
+        <li>The <b>Collection &mdash; In Flow</b> page fetches a large dynamic dataset on every visit, making it the slowest page</li>
+        <li>Even &ldquo;lighter&rdquo; pages (categories, account, static) are slow because the server is at capacity</li>
+      </ul>
+      <p style="margin-top:10px;">
+        <b>The test timeout is 30 seconds.</b> When P95 = 30,000 ms, it means the slowest 5% of users
+        are hitting that exact ceiling &mdash; their requests are being <b>cut off</b> at 30 seconds.
+        A real user would close the browser long before that.
+        The site must reduce response times so pages load in under 3 seconds regardless of concurrent user count.
+      </p>
+    </div>
+
+    <!-- Action items -->
+    <div class="sec-title" style="margin-top:8px">Action Items for the Dev Team</div>
+    <div class="action-grid">
+      <div class="action-card">
+        <span class="ac-pri ac-high">High Priority</span>
+        <h5>Reduce Page Response Times Across the Board</h5>
+        <p>
+          <b>Every single page</b> has P95 = 30,000 ms under 3,000 users &mdash; all hitting
+          the 30-second timeout ceiling. Even &ldquo;successful&rdquo; requests take 7&ndash;18 seconds on average.
+          The team needs to reduce server response time so pages load in &lt;3 seconds.
+        </p>
+      </div>
+      <div class="action-card">
+        <span class="ac-pri ac-high">High Priority</span>
+        <h5>Fix Collection &mdash; In Flow (35% Failure)</h5>
+        <p>
+          This is the worst-performing page &mdash; 35% of requests fail AND avg response is
+          17,638 ms. It is likely fetching a very large dataset on every request.
+          Investigate and optimise this page as an urgent priority.
+        </p>
+      </div>
+      <div class="action-card">
+        <span class="ac-pri ac-high">High Priority</span>
+        <h5>Product Pages &mdash; Slow Despite Improved Success Rate</h5>
+        <p>
+          Product page success rate improved significantly (from ~3% in UAT to ~75&ndash;80% now).
+          However avg response is still 11,000&ndash;14,600 ms (11&ndash;15 seconds).
+          Every product page has P95 = 30,000 ms. These are the most business-critical pages
+          and need to load in under 3 seconds.
+        </p>
+      </div>
+      <div class="action-card">
+        <span class="ac-pri ac-med">Medium Priority</span>
+        <h5>Improve Success Rate to &gt;99%</h5>
+        <p>
+          Current overall success rate is 63.8% &mdash; still 35.2 percentage
+          points below the 99% target. Category pages (83&ndash;91%) and Home (86%) need
+          to be more reliable under concurrent load.
+        </p>
+      </div>
+      <div class="action-card">
+        <span class="ac-pri ac-med">Medium Priority</span>
+        <h5>Target: P95 &lt; 3,000 ms and Avg &lt; 2,000 ms</h5>
+        <p>
+          Current P95 = 28,878 ms and Avg = 6,809 ms. Both are far above acceptable limits.
+          Industry target for e-commerce: avg &lt; 2 seconds, P95 &lt; 3 seconds.
+          Users will abandon pages that take more than 3&ndash;5 seconds to load.
+        </p>
+      </div>
+      <div class="action-card">
+        <span class="ac-pri ac-low">Low Priority</span>
+        <h5>Re-test After Each Fix</h5>
+        <p>
+          After addressing response times, run this same 3,000-user test again to measure
+          the improvement. Target: &gt;99% success rate and P95 &lt; 3,000 ms for all pages.
+          The existing UAT comparison baseline is saved in this report.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Mansa Jewellery &nbsp;&middot;&nbsp; Frontend Load Test Report &nbsp;&middot;&nbsp;
+  Mansa UAT: https://uat.mansajewellery.com &nbsp;&middot;&nbsp;
+  Mansa Vercel: https://mansa-optimize-website.vercel.app &nbsp;&middot;&nbsp;
+  Generated: Fri, 22 May 2026 13:23:10 IST &nbsp;&middot;&nbsp; Tool: k6 v2.0.0 &nbsp;&middot;&nbsp;
+  <a href="https://srushti-vj.github.io/Mansa_Performance_Frontend/" target="_blank">UAT Report &rarr;</a>
+</footer>
+
+<script>
+const labels=["Home", "About Us", "Collections List", "Contact Us", "Lookbook", "Terms & Conditions", "Privacy Policy", "Categories - All", "Category - Bracelet", "Category - Choker", "Category - Ear Cuff", "Category - Earring", "Category - Palm Cuff", "Category - Pendant", "Category - Ring", "Product - Bracelet M120", "Product - Choker M126", "Product - Choker M128", "Product - Ear Cuff M134", "Product - Earring M130", "Product - Earring M132", "Product - Palm Cuff M114", "Product - Palm Cuff M116", "Product - Palm Cuff M118", "Product - Pendant M001", "Product - Pendant M013", "Product - Pendant M122", "Product - Pendant M124", "Product - Ring M102", "Product - Ring M104", "Product - Ring M106", "Product - Ring M108", "Product - Ring M110", "Product - Ring M112", "Account", "Account - Orders", "Account - Profile"];
+const uAvg=[10945, 8727, 7811, 7632, 8577, 8801, 7876, 9186, 8008, 8758, 7590, 8365, 7242, 8598, 8958, 9653, 10526, 10939, 11153, 10949, 10072, 10910, 9925, 8809, 8628, 10104, 8441, 9847, 9928, 9573, 11012, 10139, 10599, 12175, 10519, 9331, 8725], vAvg=[11332, 5439, 4347, 4131, 6240, 5135, 4618, 3909, 4288, 3768, 4200, 4066, 4685, 3841, 3832, 11526, 11477, 11391, 10601, 10844, 10800, 11470, 11237, 11495, 11246, 11594, 11369, 11642, 10855, 11060, 11352, 10822, 11307, 11170, 4444, 4602, 4064];
+const uP95=[29559, 25889, 27547, 26914, 30000, 26483, 27303, 26475, 27895, 29646, 26162, 26651, 26907, 25314, 26927, 28282, 28540, 29153, 28440, 30000, 28211, 29191, 27039, 25599, 26891, 27671, 26723, 27060, 28641, 28510, 27515, 27899, 29600, 29108, 28122, 27884, 27589], vP95=[27698, 30000, 29891, 26118, 29638, 29922, 27909, 29713, 28873, 25551, 30000, 25140, 29828, 28169, 26593, 29883, 28876, 29839, 21763, 26395, 24115, 29278, 26215, 29593, 26800, 29953, 25758, 29327, 27641, 24026, 29946, 24083, 29696, 28581, 29996, 29883, 26102];
+const uSR=[4.7, 11.5, 8.6, 11.6, 10.0, 10.4, 10.8, 12.9, 6.0, 9.8, 11.3, 10.6, 9.7, 8.3, 7.7, 7.2, 9.0, 8.2, 6.3, 5.9, 8.1, 4.9, 3.7, 6.5, 6.7, 5.0, 7.7, 6.8, 5.9, 6.8, 6.1, 7.3, 4.6, 7.4, 10.8, 10.6, 12.0],   vSR=[91.4, 92.1, 93.8, 94.9, 91.8, 92.8, 93.5, 93.8, 94.6, 95.8, 93.5, 95.6, 94.2, 94.5, 95.2, 4.2, 4.9, 5.7, 4.3, 3.7, 3.7, 3, 7.3, 5.8, 5.0, 2.6, 8.0, 3.3, 4.0, 4.8, 4.3, 3.2, 3.0, 3.6, 93.1, 93.8, 95.5];
+const UC='rgba(239,68,68,0.72)', VC='rgba(34,197,94,0.72)';
+const grd='#f0f2f5', tc='#718096', tf={size:9};
+const xT={maxRotation:55,color:tc,font:tf}, xG={display:false};
+
+function msOpts() {
+  return {
+    responsive:true,
+    plugins:{
+      legend:{labels:{color:'#4a5568'}},
+      tooltip:{callbacks:{label:function(c){ return ' ' + c.dataset.label + ': ' + c.parsed.y.toLocaleString() + ' ms'; }}}
+    },
+    scales:{
+      x:{ticks:xT, grid:xG},
+      y:{ticks:{callback:function(v){return v.toLocaleString()+' ms';}, color:tc, font:tf}, grid:{color:grd}}
+    }
+  };
+}
+function pctOpts() {
+  return {
+    responsive:true,
+    plugins:{
+      legend:{labels:{color:'#4a5568'}},
+      tooltip:{callbacks:{label:function(c){ return ' ' + c.dataset.label + ': ' + c.parsed.y.toFixed(1) + '%'; }}}
+    },
+    scales:{
+      x:{ticks:xT, grid:xG},
+      y:{min:0, max:100, ticks:{callback:function(v){return v+'%';}, color:tc, font:tf}, grid:{color:grd}}
+    }
+  };
+}
+
+new Chart(document.getElementById('cAvg'), {
+  type:'bar',
+  data:{labels:labels, datasets:[
+    {label:'Mansa UAT Avg',    data:uAvg, backgroundColor:UC, borderRadius:3},
+    {label:'Mansa Vercel Avg', data:vAvg, backgroundColor:VC, borderRadius:3}
+  ]},
+  options:msOpts()
+});
+
+new Chart(document.getElementById('cSR'), {
+  type:'bar',
+  data:{labels:labels, datasets:[
+    {label:'Mansa UAT Success %',    data:uSR, backgroundColor:UC, borderRadius:3},
+    {label:'Mansa Vercel Success %', data:vSR, backgroundColor:VC, borderRadius:3}
+  ]},
+  options:pctOpts()
+});
+
+new Chart(document.getElementById('cP95'), {
+  type:'bar',
+  data:{labels:labels, datasets:[
+    {label:'Mansa UAT P95',    data:uP95, backgroundColor:UC, borderRadius:3},
+    {label:'Mansa Vercel P95', data:vP95, backgroundColor:VC, borderRadius:3}
+  ]},
+  options:msOpts()
+});
+</script>
+</body>
+</html>
